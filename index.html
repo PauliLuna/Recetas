@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f5ef">
+    <meta name="description" content="Tu recetario personal: guardá, consultá y compartí tus recetas favoritas.">
+    <title>La mesa — Recetario personal</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/recipes-data.js" defer></script>
+    <script src="js/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#inicio" aria-label="La mesa, inicio">
+        <span class="brand-mark" aria-hidden="true">l<span>.</span></span>
+        <span>la mesa</span>
+      </a>
+      <nav class="header-nav" aria-label="Navegación principal">
+        <a class="nav-link is-active" href="#inicio" data-view-link="list">Mis recetas</a>
+        <button class="button button-dark header-add" type="button" data-show-form>
+          <span aria-hidden="true">＋</span> Nueva receta
+        </button>
+      </nav>
+    </header>
+
+    <main id="inicio">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-line"></span> RECETARIO PERSONAL</p>
+        <div class="intro-row">
+          <div>
+            <h1 id="page-title">Algo rico<br><em>se está cocinando.</em></h1>
+            <p class="intro-copy">Tus recetas de siempre, todas en un mismo lugar.</p>
+          </div>
+          <div class="intro-note" aria-hidden="true">
+            <span class="note-spark">✳</span>
+            <span>hecho en casa,<br>con cariño</span>
+          </div>
+        </div>
+        <div class="intro-rule"></div>
+      </section>
+
+      <section id="list-view" class="content-section" aria-labelledby="recipes-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow eyebrow-muted">EL ARCHIVO</p>
+            <h2 id="recipes-heading">Mis recetas <span id="recipe-count" class="count-pill">0</span></h2>
+          </div>
+          <p class="section-aside">Un puñado de favoritas para<br>volver a preparar.</p>
+        </div>
+
+        <!-- Punto de extensión: los controles de búsqueda y filtros por categoría, tiempo o dificultad pueden vivir aquí. -->
+        <div id="recipe-grid" class="recipe-grid" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <span class="empty-icon" aria-hidden="true">✳</span>
+          <h3>Tu recetario empieza acá</h3>
+          <p>Guardá esa receta que siempre te piden.</p>
+          <button class="button button-dark" type="button" data-show-form>Agregar la primera</button>
+        </div>
+      </section>
+
+      <section id="form-view" class="form-section" aria-labelledby="form-title" hidden>
+        <button class="back-link" type="button" data-show-list><span aria-hidden="true">←</span> Volver a mis recetas</button>
+        <div class="form-heading">
+          <p class="eyebrow eyebrow-muted">UNA NUEVA FAVORITA</p>
+          <h2 id="form-title">Sumar una receta<span>.</span></h2>
+          <p>Guardá los ingredientes y el paso a paso para tenerlos siempre a mano.</p>
+        </div>
+        <form id="recipe-form" class="recipe-form">
+          <div class="form-grid">
+            <label class="field field-wide">Nombre de la receta
+              <input name="title" type="text" placeholder="Ej. Tarta de tomates" maxlength="90" required>
+            </label>
+            <label class="field">Categoría
+              <input name="category" type="text" placeholder="Ej. Almuerzo" maxlength="40" required>
+            </label>
+            <label class="field">Tiempo estimado
+              <span class="input-suffix"><input name="time" type="number" min="1" max="1440" placeholder="45" required><span>min</span></span>
+            </label>
+            <label class="field">Porciones base
+              <input name="servings" type="number" min="1" max="100" placeholder="4" required>
+            </label>
+          </div>
+
+          <div class="builder-section">
+            <div class="builder-heading">
+              <div><span class="step-number">01</span><h3>Ingredientes</h3></div>
+              <button class="text-button" type="button" id="add-ingredient">＋ Agregar ingrediente</button>
+            </div>
+            <p class="builder-hint">Podés dejar la cantidad o la unidad vacías si no hacen falta.</p>
+            <div id="ingredients-list" class="ingredient-fields"></div>
+          </div>
+
+          <div class="builder-section">
+            <div class="builder-heading">
+              <div><span class="step-number">02</span><h3>Paso a paso</h3></div>
+              <button class="text-button" type="button" id="add-step">＋ Agregar paso</button>
+            </div>
+            <div id="steps-list" class="steps-fields"></div>
+          </div>
+
+          <div class="form-actions">
+            <p>La receta queda guardada en este navegador.</p>
+            <button class="button button-dark" type="submit">Guardar receta <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand brand-footer" href="#inicio"><span class="brand-mark" aria-hidden="true">l<span>.</span></span><span>la mesa</span></a>
+      <p>Un recetario chiquito, hecho en casa. <span aria-hidden="true">✳</span></p>
+    </footer>
+
+    <dialog id="recipe-dialog" class="recipe-dialog" aria-labelledby="detail-title">
+      <button class="dialog-close" type="button" aria-label="Cerrar detalle">×</button>
+      <div id="recipe-detail" class="recipe-detail"></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
