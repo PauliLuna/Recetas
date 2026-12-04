@@ -8,24 +8,50 @@
     <title>La mesa — Recetario personal</title>
     <link rel="stylesheet" href="css/styles.css">
     <script src="js/recipes-data.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="js/supabase-client.js" defer></script>
     <script src="js/app.js" defer></script>
   </head>
   <body>
-    <header class="site-header">
+    <main id="auth-view" class="auth-view">
+      <a class="brand auth-brand" href="#inicio" aria-label="La mesa, inicio">
+        <span class="brand-mark" aria-hidden="true">l<span>.</span></span>
+        <span>la mesa</span>
+      </a>
+      <section class="auth-card" aria-labelledby="auth-title">
+        <p class="eyebrow eyebrow-muted">TU RECETARIO PERSONAL</p>
+        <h1 id="auth-title">Qué bueno<br><em>verte por acá.</em></h1>
+        <p class="auth-copy">Iniciá sesión para ver tus recetas.</p>
+        <form id="login-form" class="login-form">
+          <label class="field">Email
+            <input name="email" type="email" autocomplete="username" placeholder="tu@email.com" required>
+          </label>
+          <label class="field">Contraseña
+            <input name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <button class="button button-dark" type="submit">Iniciar sesión <span aria-hidden="true">↗</span></button>
+          <p id="auth-message" class="auth-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <p class="auth-footnote">Un recetario chiquito, hecho en casa. <span aria-hidden="true">✳</span></p>
+    </main>
+
+    <header class="site-header" hidden>
       <a class="brand" href="#inicio" aria-label="La mesa, inicio">
         <span class="brand-mark" aria-hidden="true">l<span>.</span></span>
         <span>la mesa</span>
       </a>
       <nav class="header-nav" aria-label="Navegación principal">
         <a class="nav-link is-active" href="#inicio" data-view-link="list">Mis recetas</a>
+        <button class="text-button sign-out" id="sign-out" type="button">Cerrar sesión</button>
         <button class="button button-dark header-add" type="button" data-show-form>
           <span aria-hidden="true">＋</span> Nueva receta
         </button>
       </nav>
     </header>
 
-    <main id="inicio">
-      <section class="intro" aria-labelledby="page-title">
+    <main id="app-main" hidden>
+      <section id="inicio" class="intro" aria-labelledby="page-title">
         <p class="eyebrow"><span class="eyebrow-line"></span> RECETARIO PERSONAL</p>
         <div class="intro-row">
           <div>
@@ -100,14 +126,14 @@
           </div>
 
           <div class="form-actions">
-            <p>La receta queda guardada en este navegador.</p>
+            <p>La receta se guarda en tu cuenta de Supabase.</p>
             <button class="button button-dark" type="submit">Guardar receta <span aria-hidden="true">↗</span></button>
           </div>
         </form>
       </section>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" hidden>
       <a class="brand brand-footer" href="#inicio"><span class="brand-mark" aria-hidden="true">l<span>.</span></span><span>la mesa</span></a>
       <p>Un recetario chiquito, hecho en casa. <span aria-hidden="true">✳</span></p>
     </footer>

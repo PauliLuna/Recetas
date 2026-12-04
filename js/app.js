@@ -1,7 +1,12 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "la-mesa-recipes-v1";
+  const authView = document.querySelector("#auth-view");
+  const loginForm = document.querySelector("#login-form");
+  const authMessage = document.querySelector("#auth-message");
+  const appHeader = document.querySelector(".site-header");
+  const appMain = document.querySelector("#app-main");
+  const appFooter = document.querySelector(".site-footer");
   const grid = document.querySelector("#recipe-grid");
   const count = document.querySelector("#recipe-count");
   const emptyState = document.querySelector("#empty-state");
@@ -15,16 +20,7 @@
   const toast = document.querySelector("#toast");
   let toastTimer;
 
-  function readSavedRecipes() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  }
-
-  let recipes = [...readSavedRecipes(), ...window.RECIPE_STARTERS];
+  let recipes = [...window.RECIPE_STARTERS];
 
   // Escapamos el contenido del usuario antes de interpolarlo en el HTML de tarjetas y detalle.
   function escapeHTML(value) {
@@ -43,6 +39,42 @@
         <span class="card-title">${escapeHTML(recipe.title)}</span>
         <span class="card-meta"><span><span aria-hidden="true">◷</span> ${escapeHTML(recipe.time)} min</span><span><span aria-hidden="true">♧</span> ${escapeHTML(recipe.servings)} porciones</span></span>
       </button>`).join("");
+  }
+
+  function normalizeRecipe(row) {
+    return {
+      id: row.id,
+      title: row.title,
+      category: row.category,
+      time: row.time_minutes,
+      servings: row.servings,
+      ingredients: Array.isArray(row.ingredients) ? row.ingredients : [],
+      steps: Array.isArray(row.steps) ? row.steps : []
+    };
+  }
+
+  function setSignedIn(isSignedIn) {
+    authView.hidden = isSignedIn;
+    appHeader.hidden = !isSignedIn;
+    appMain.hidden = !isSignedIn;
+    appFooter.hidden = !isSignedIn;
+  }
+
+  async function loadRecipes() {
+    const { data, error } = await window.recipeDb
+      .from("recipes")
+      .select("id, title, category, time_minutes, servings, ingredients, steps, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      showToast("No se pudieron cargar las recetas desde Supabase.");
+      console.error("Error al consultar recipes:", error.message);
+      return;
+    }
+
+    // RLS limita esta consulta a las recetas del usuario autenticado.
+    recipes = [...data.map(normalizeRecipe), ...window.RECIPE_STARTERS];
+    renderRecipes();
   }
 
   function openRecipe(recipe) {
@@ -138,7 +170,43 @@
     updateStepNumbers();
   });
 
-  form.addEventListener("submit", (event) => {
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    authMessage.textContent = "";
+    const submitButton = loginForm.querySelector("button[type='submit']");
+    submitButton.disabled = true;
+    submitButton.textContent = "Ingresando…";
+
+    const credentials = new FormData(loginForm);
+    const { error } = await window.recipeDb.auth.signInWithPassword({
+      email: credentials.get("email").trim(),
+      password: credentials.get("password")
+    });
+
+    submitButton.disabled = false;
+    submitButton.innerHTML = 'Iniciar sesión <span aria-hidden="true">↗</span>';
+    if (error) {
+      authMessage.textContent = "No se pudo iniciar sesión. Revisá el email y la contraseña.";
+      return;
+    }
+
+    setSignedIn(true);
+    await loadRecipes();
+  });
+
+  document.querySelector("#sign-out").addEventListener("click", async () => {
+    const { error } = await window.recipeDb.auth.signOut();
+    if (error) {
+      showToast("No se pudo cerrar la sesión.");
+      return;
+    }
+    recipes = [...window.RECIPE_STARTERS];
+    renderRecipes();
+    setSignedIn(false);
+    loginForm.reset();
+  });
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
     const data = new FormData(form);
@@ -150,7 +218,6 @@
     }).filter((ingredient) => ingredient.name);
     const steps = stepRows.map((row) => row.querySelector("textarea").value.trim()).filter(Boolean);
     const recipe = {
-      id: `recipe-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       title: data.get("title").trim(),
       category: data.get("category").trim(),
       time: Number(data.get("time")),
@@ -158,15 +225,33 @@
       ingredients,
       steps
     };
-    // Capa de persistencia aislada: puede reemplazarse por una API/backend en una etapa futura.
-    try {
-      const saved = [...readSavedRecipes(), recipe];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    } catch {
-      showToast("No se pudo guardar. Revisá el espacio disponible del navegador.");
+    const { data: userData, error: userError } = await window.recipeDb.auth.getUser();
+    if (userError || !userData.user) {
+      showToast("Tu sesión venció. Volvé a iniciar sesión.");
       return;
     }
-    recipes = [recipe, ...recipes];
+
+    const { data: savedRecipe, error } = await window.recipeDb
+      .from("recipes")
+      .insert({
+        user_id: userData.user.id,
+        title: recipe.title,
+        category: recipe.category,
+        time_minutes: recipe.time,
+        servings: recipe.servings,
+        ingredients: recipe.ingredients,
+        steps: recipe.steps
+      })
+      .select("id, title, category, time_minutes, servings, ingredients, steps, created_at")
+      .single();
+
+    if (error) {
+      showToast("No se pudo guardar en Supabase. Revisá la conexión y las políticas RLS.");
+      console.error("Error al guardar recipe:", error.message);
+      return;
+    }
+
+    recipes = [normalizeRecipe(savedRecipe), ...recipes];
     renderRecipes();
     form.reset();
     resetBuilder();
@@ -178,4 +263,22 @@
   // Futuro: aplicar búsqueda y filtros sobre `recipes` sin acoplarlos a la capa de almacenamiento.
   resetBuilder();
   renderRecipes();
+
+  if (!window.recipeDb) {
+    authMessage.textContent = "No se pudo inicializar Supabase. Revisá la configuración del proyecto.";
+    return;
+  }
+
+  window.recipeDb.auth.getSession().then(async ({ data, error }) => {
+    if (error) {
+      authMessage.textContent = "No se pudo verificar la sesión. Recargá la página.";
+      return;
+    }
+    if (data.session) {
+      setSignedIn(true);
+      await loadRecipes();
+    } else {
+      setSignedIn(false);
+    }
+  });
 })();
